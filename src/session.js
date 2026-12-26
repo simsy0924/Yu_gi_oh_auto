@@ -31,7 +31,7 @@ export class DuelSession {
     if(firstPlayer!==0&&firstPlayer!==1)throw new Error('선공 플레이어 설정이 올바르지 않습니다.');
     const chainScript=coreCompatibleChainScript(scripts);
     // ocgcore starts core player 0; assign that seat to the requested first player and remap public views.
-    const s=new DuelSession();Object.assign(s,{cards,scripts,userCorePlayer:firstPlayer,playerNames,lp:[8000,8000],turn:0,phase:0,active:0,logs:[],prompt:null,ended:false,issue:null,confirmation:null,confirmationByPlayer:{0:null,1:null},confirmationSerial:0,confirmationSerialByPlayer:{0:0,1:0},knownCardsByViewer:{0:[],1:[]},publicCards:[]});
+    const s=new DuelSession();Object.assign(s,{cards,scripts,userCorePlayer:firstPlayer,playerNames,lp:[8000,8000],turn:0,phase:0,active:0,logs:[],prompt:null,ended:false,scriptErrors:[],confirmation:null,confirmationByPlayer:{0:null,1:null},confirmationSerial:0,confirmationSerialByPlayer:{0:0,1:0},knownCardsByViewer:{0:[],1:[]},publicCards:[]});
     s.core=await createCore({sync:true,wasmBinary});
     const team={startingLP:8000,startingDrawCount:5,drawCountPerTurn:1};
     const userTeam=startingHand?.length?{...team,startingDrawCount:startingHand.length}:team;
@@ -40,7 +40,7 @@ export class DuelSession {
     s.handle=s.core.createDuel({flags:D.MODE_MR5,seed:seed.map(BigInt),team1:coreTeams[0],team2:coreTeams[1],
       cardReader:code=>cards[code]?{...cards[code],race:BigInt(cards[code].race)}:null,
       scriptReader:name=>name==='chain.lua'?chainScript:scripts[name]??null,
-      errorHandler:(type,text)=>{if(type===0)s.issue=`카드 효과 실행 오류: ${text}`;s.log(text);}});
+      errorHandler:(type,text)=>s.recordScriptMessage(type,text)});
     if(!s.handle)throw new Error('듀얼 엔진을 초기화하지 못했습니다.');
     try {
       for(const name of ['constant.lua','utility.lua'])if(!s.core.loadScript(s.handle,name,scripts[name]))throw new Error(`${name} 로드 실패`);
@@ -63,6 +63,14 @@ export class DuelSession {
   }
   corePlayer(viewer){return viewer===0?this.userCorePlayer:1-this.userCorePlayer;}
   log(text){(this.logs??=[]).push(text);}
+  // The core treats a failed Lua callback as "false" and keeps going, as EDOPro does, so one broken card must not end the duel.
+  recordScriptMessage(type,text){
+    if(type!==0){this.log(text);return;}
+    if(String(text).startsWith('stack traceback'))return;
+    (this.scriptErrors??=[]).push(text);
+    const code=/c(\d+)\.lua/.exec(text)?.[1],notice=`카드 스크립트 오류 · ${this.cards?.[code]?.name??'알 수 없는 카드'} · 해당 처리를 건너뛰고 계속합니다.`;
+    if(!this.logs?.includes(notice))this.log(notice);
+  }
   rememberKnownCard(viewer,card){
     if(![0,1].includes(viewer)||!Number.isInteger(Number(card?.code))||![0,1].includes(card?.controller)||!Number.isInteger(card?.location)||!Number.isInteger(card?.sequence))return;
     this.knownCardsByViewer??={0:[],1:[]};this.knownCardsByViewer[viewer]??=[];
@@ -140,7 +148,7 @@ export class DuelSession {
       for(const raw of messages) {
         if(!raw)throw new Error('코어 메시지를 해석할 수 없습니다.');
         const m=viewerMessage(raw,this.userCorePlayer);
-        if(m.type===M.RETRY)throw new Error('코어가 선택을 거부했습니다. 듀얼을 다시 시작하세요.');
+        if(m.type===M.RETRY){const error=new Error('이 선택은 규칙상 처리할 수 없습니다. 다르게 선택하세요.');error.retry=true;throw error;};
         if(requestTypes.has(m.type))this.prompt=makePrompt(m,this.cards);
         if([M.CONFIRM_CARDS,M.CONFIRM_DECKTOP,M.CONFIRM_EXTRATOP].includes(m.type))this.recordConfirmation(m);
         if(m.type===M.MOVE){
@@ -158,7 +166,6 @@ export class DuelSession {
         if(m.type===M.WIN){this.ended=true;this.winner=m.player;this.reason=m.reason;this.log(m.player===2?'무승부':`${this.playerNames[m.player]??`플레이어 ${m.player+1}`} 승리`);}
         if(m.type===M.CHAINING){if(m.location===2)this.rememberPublicCard({code:m.code,controller:m.controller,location:m.location,sequence:m.sequence,position:m.position});this.log(describeChain(m,this.cards));}
       }
-      if(this.issue)throw new Error(this.issue);
       if(status===P.END||this.ended){this.ended=true;this.prompt=null;return;}
       if(status===P.WAITING){if(this.prompt?.type==='SELECT_CHAIN' && this.prompt.choices.length===1 && this.prompt.choices[0].kind==='pass'){this.core.duelSetResponse(this.handle,{type:R.SELECT_CHAIN,index:null});this.prompt=null;continue;}if(!this.prompt)throw new Error('코어 입력 요청이 누락되었습니다.');return;}
     }
@@ -175,7 +182,10 @@ export class DuelSession {
       else response=this.prompt.choices.find(c=>c.id===String(input.choice))?.response;
       if(!response)throw new Error('유효하지 않은 행동입니다.');
       if(response.places)response={...response,places:response.places.map(place=>({...place,player:this.corePlayer(place.player)}))};
-      this.core.duelSetResponse(this.handle,response);this.prompt=null;this.advance();
+      const answered=this.prompt;
+      this.core.duelSetResponse(this.handle,response);this.prompt=null;
+      // After MSG_RETRY the core still waits for the same request, so offer it again.
+      try{this.advance();}catch(error){if(error.retry&&!this.prompt)this.prompt=answered;throw error;}
     }finally{this.pendingDeckSelection=null;}
   }
   snapshot(viewer=0) {

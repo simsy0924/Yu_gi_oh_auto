@@ -619,3 +619,26 @@ test('real field queries expose spell counters after a spell resolves',async()=>
     assert.ok(s.snapshot().zones[0][8].cards[5].counters[1]>0);
   }finally{s.destroy();}
 });
+test('explicit card order is sent without a length prefix',async()=>{
+  const {readFileSync:read}=await import('node:fs');
+  const source=read('node_modules/ocgcore-wasm/dist/index.js','utf8');
+  assert.doesNotMatch(source,/t\.i8\(e\.order\.length\)/);
+  assert.match(source,/let n=e\.u8\(\),a=Array\.from\(\{length:n\},\(\)=>p\(e\)\)/);
+});
+test('a Lua error in one card is logged without ending the duel',()=>{
+  const s=new DuelSession();s.cards={95136979:{name:'시험 카드'}};
+  s.recordScriptMessage(0,'stack traceback:\n\t[string "c95136979.lua"]:69');
+  s.recordScriptMessage(0,'[string "c95136979.lua"]:69: attempt to index a nil value');
+  s.recordScriptMessage(0,'[string "c95136979.lua"]:69: attempt to index a nil value');
+  assert.equal(s.logs.length,1);assert.match(s.logs[0],/시험 카드/);assert.equal(s.scriptErrors.length,2);
+});
+test('a rejected response keeps the same prompt available',async()=>{
+  const s=await DuelSession.create({cards,scripts,wasmBinary,you,ghost,seed:[1,2,3,4]});
+  try{
+    const prompt=s.prompt,original=prompt.choices[0].response;
+    prompt.choices[0].response={...original,index:999};
+    assert.throws(()=>s.respond({choice:prompt.choices[0].id}),/규칙상/);
+    assert.equal(s.prompt,prompt);
+    prompt.choices[0].response=original;s.respond({choice:prompt.choices[0].id});
+  }finally{s.destroy();}
+});
