@@ -430,7 +430,10 @@ const zoneLabel=(owner,location,sequence)=>{
 const myPrompt=()=>state?.prompt?.player===0&&!state?.ended&&!error?state.prompt:null;
 const actionsFor=key=>(myPrompt()?.choices??[]).filter(c=>sourceKey(c.source)===key);
 const targetFor=key=>(myPrompt()?.selection?.options??[]).find(o=>sourceKey(o.source)===key);
+const placeFor=(player,location,sequence)=>(myPrompt()?.selection?.options??[]).find(o=>o.place&&o.place.player===player&&o.place.location===location&&o.place.sequence===sequence);
 function card(c,player,location,sequence){
+  const place=c?null:placeFor(player,location,sequence);
+  if(place)return `<button class="slot empty place-target ${selection.includes(place.id)?'focused':''}" data-place="${place.id}" aria-label="${esc(place.label)} 선택" ${busy?'disabled':''}>${location===4?'M':'S'}${sequence+1}</button>`;
   if(!c)return `<div class="slot empty">${location===4?'M':'S'}${sequence+1}</div>`;
   if(c.hidden&&location===2)return `<div class="slot ${player===1?'rot':''} hidden-hand-card" aria-label="숨겨진 카드"><span class="back">GD</span></div>`;
   const key=`${player},${location},${sequence}`;
@@ -562,6 +565,7 @@ function renderDuel(){
   root.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>focusCard(b.dataset.focus));
   root.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>send({choice:b.dataset.choice}));
   root.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>toggleSelection(Number(b.dataset.select)));
+  root.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.place);if(state.prompt.selection.max===1)send({indices:[id]});else toggleSelection(id);});
   document.getElementById('announcementSearch')?.addEventListener('input',e=>{
     announcementQuery=e.target.value;
     const caret=e.target.selectionStart,scroll=root.querySelector('.decision')?.scrollTop??0;

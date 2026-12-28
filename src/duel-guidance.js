@@ -8,7 +8,7 @@ const help={
   SELECT_POSITION:'공격 표시 또는 수비 표시를 고르세요.',
   SELECT_CARD:'조건에 맞는 카드를 고른 뒤 선택 완료를 누르세요.',
   SELECT_TRIBUTE:'릴리스할 카드를 골라 필요한 수량을 맞추세요.',
-  SELECT_PLACE:'카드를 놓을 존을 고르세요.',
+  SELECT_PLACE:'필드에서 빛나는 존을 누르세요.',
   SELECT_DISFIELD:'사용하지 못하게 할 존을 고르세요.',
   SELECT_UNSELECT_CARD:'소재를 하나씩 선택하거나 해제하세요. 준비되면 선택 완료를 누르세요.',
   SELECT_SUM:'소재의 수치를 합쳐 목표를 맞추세요. 필수 소재는 이미 포함되어 있습니다.',

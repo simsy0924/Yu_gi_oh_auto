@@ -132,3 +132,6 @@ a{color:var(--accent);font-size:11px}.picker{grid-template-rows:auto 1fr auto}.i
 .hand-area .live-hand .slot{flex:0 0 78px;min-width:72px;max-width:110px}
 .hidden-hand-card{cursor:default}
 @media(max-height:450px){.hand-area,.hand-area .live-hand{min-height:22px}.hand-area .live-hand .slot{min-height:22px}}
+
+/* Zones that can receive the card are tappable on the board. */
+.slot.place-target{border:2px solid var(--accent);background:#6ed7ff24;color:var(--accent);font-weight:800}
