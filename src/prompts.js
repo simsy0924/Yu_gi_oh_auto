@@ -8,11 +8,12 @@ export function fieldPlaces(mask, player) {
   }
   return places;
 }
+const systemStrings={573:'패에 넣는다',574:'묘지로 보낸다'};
 export function makePrompt(m,cards) {
   const title=M[m.type]??String(m.type), type=R[title];
   const p={type:title,player:m.player,title:'행동을 선택하세요',choices:[],selection:null};
   const name=c=>cards[c.code]?.name??String(c.code);
-  const description=d=>{const n=BigInt(d??0),c=cards[Number(n>>20n)];return c?.koreanStrings?.[Number(n&0xfffffn)]||'';};
+  const description=d=>{const n=BigInt(d??0);if(n<(1n<<20n))return systemStrings[Number(n)]??'';const c=cards[Number(n>>20n)];return c?.koreanStrings?.[Number(n&0xfffffn)]||'';};
   const label=c=>`${name(c)}${c.location?` · ${({'2':'패','4':'몬스터','8':'마법·함정','16':'묘지','32':'제외','64':'엑스트라'})[c.location]??'덱'} ${c.sequence+1}`:''}${c.description?` ${description(c.description)}`:''}`;
   const source=c=>{if(!c||!Number.isInteger(c.controller)||!Number.isInteger(c.location)||!Number.isInteger(c.sequence))return null;const value={controller:c.controller,location:c.location,sequence:c.sequence};if(Number.isInteger(c.position))value.position=c.position;return value;};
   const add=(label,response,kind='',card=null,from=null,shortLabel=label)=>p.choices.push({id:String(p.choices.length),label,shortLabel,response,kind,card,cardName:card==null?null:name({code:card}),source:source(from)});
