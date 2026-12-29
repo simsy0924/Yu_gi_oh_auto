@@ -10,6 +10,7 @@
     "mcp": "node mcp-server/server.js",
     "mcp:remote": "node mcp-server/server.js --remote",
     "assets": "python3 scripts/prepare-assets.py",
+    "assets:latest": "python3 scripts/update-card-data.py",
     "postinstall": "node scripts/patch-core.mjs",
     "audit:translations": "python3 scripts/audit-ko.py"
   },

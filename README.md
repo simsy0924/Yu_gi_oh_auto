@@ -151,8 +151,11 @@ GitHub Pages용 Actions 워크플로가 포함되어 있으며 Pages Source는
   카드 DB와 효과 스크립트 gzip JSON을 재생성합니다. 카드 데이터에는 prerelease
   CDB와 `CardScripts/pre-release/` Lua 스크립트가 함께 포함됩니다. Pages 빌드도
   이 명령을 먼저 실행해 배포 번들에 prerelease 효과를 반영합니다. 이미 다른
-  revision으로 checkout한 소스는 자동 변경하지 않으므로 `scripts/prepare-assets.py`에
+  revision으로 checkout한 소스는 자동 변경하지 않으므로 `scripts/source-pins.json`에
   기록된 커밋으로 checkout하세요.
+- `npm run assets:latest`: 모든 카드 원본을 최신 커밋으로 올리고 번들을 다시 만듭니다.
+  Pages 배포는 매일 04:17(KST)과 main push 때 이 명령을 실행합니다. 테스트가 실패하면
+  예약 실행은 배포하지 않고, push 배포는 고정된 데이터로 되돌아갑니다.
 - `public/engine/sources.json`: 데이터 출처와 정확한 커밋.
 - `python3 scripts/prepare-ko.py /path/to/yaml-yugi/data/cards`: 고정된 YAML Yugi
   스냅샷에서 공식 한국어 카드명과 효과를 갱신합니다. 소스 커밋이 다르면 중단합니다.

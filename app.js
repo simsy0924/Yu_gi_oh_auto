@@ -464,7 +464,7 @@ function selectionPanel(s){
     const completion=finish
       ?`<button class="primary confirm-choice" data-choice="${esc(finish.id)}" ${busy?'disabled':''}>선택 완료</button>`
       :`<button class="primary confirm-choice" disabled>선택 완료</button>`;
-    return `<div class="decision-group toggle-selection"><h3>카드를 하나씩 선택하거나 해제하세요</h3><p class="selection-progress">${selectionProgress(s,[])}</p><div class="choices">${actions.map(choiceButton).join('')}</div>${completion}${cancel?choiceButton(cancel):''}</div>`;
+    return `<div class="decision-group toggle-selection"><h3>카드를 하나씩 선택하거나 해제하세요</h3><p class="selection-progress">${selectionProgress(s,[])}</p><div class="choices">${actions.map(c=>choiceButton(c)).join('')}</div>${completion}${cancel?choiceButton(cancel):''}</div>`;
   }
   if(s.mode==='counter'){
     const chosen=counters.reduce((total,n)=>total+(Number.isFinite(n)?n:0),0);
@@ -514,7 +514,7 @@ function panel(){
   }
   if(p.selection)html+=selectionPanel(p.selection);
   const global=p.selection?.mode==='toggle'?[]:p.choices.filter(c=>!c.source);
-  if(global.length)html+=`<div class="decision-group"><h3>페이즈 · 기타 선택</h3><div class="choices">${global.map(choiceButton).join('')}</div></div>`;
+  if(global.length)html+=`<div class="decision-group"><h3>페이즈 · 기타 선택</h3><div class="choices">${global.map(c=>choiceButton(c)).join('')}</div></div>`;
   if(!p.selection)html+=availableCards(p);
   return html;
 }

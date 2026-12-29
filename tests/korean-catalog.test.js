@@ -9,6 +9,7 @@ const cards=JSON.parse(gunzipSync(readFileSync('public/engine/cards.json.gz')));
 const translations=JSON.parse(gunzipSync(readFileSync('public/engine/ko.json.gz')));
 const overrides=JSON.parse(readFileSync('public/engine/ko-overrides.json'));
 const sources=JSON.parse(readFileSync('public/engine/sources.json'));
+const pins=JSON.parse(readFileSync('scripts/source-pins.json'));
 const pendulumEffects=JSON.parse(readFileSync('public/engine/ko-pendulum.json'));
 
 test('the pinned Korean catalog adds newly localized Korean cards',()=>{
@@ -26,10 +27,7 @@ test('Korean catalog text is normalized for the escaped card UI',()=>{
 });
 
 test('the bundled Korean catalog records its exact upstream revision',()=>{
-  assert.equal(
-    sources.sources.KoreanCardCatalog.commit,
-    'eb6042f1a33661ca570c29939f7aa70807119857'
-  );
+  assert.deepEqual(sources.sources,pins);
 });
 
 test('the Korean Pendulum effect catalog includes Wisdom-Eye Magician',()=>{
@@ -49,7 +47,7 @@ test('the Korean Pendulum effect catalog includes Wisdom-Eye Magician',()=>{
   assert.match(html,/이 카드를 패에서 버리고/);
 });
 
-test('every bundled card with source text has a Korean name and effect text',()=>{
+test('every bundled card has a name and text, in the source language when untranslated',()=>{
   const catalog=applyCatalogTranslations(
     Object.fromEntries(Object.entries(cards).map(([code,card])=>[code,{...card}])),
     {...translations},

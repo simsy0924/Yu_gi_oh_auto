@@ -24,7 +24,7 @@ are served locally from the same deployment, without runtime third-party CDNs.
   Revision and source URL are in `public/engine/sources.json`. Card names and
   text belong to their respective rights holders. No card images are included.
 - **Korean card names and text**: refreshed from the pinned
-  [YAML Yugi card catalog](https://github.com/DawnbrandBots/yaml-yugi/tree/eb6042f1a33661ca570c29939f7aa70807119857/data/cards),
+  [YAML Yugi card catalog](https://github.com/DawnbrandBots/yaml-yugi/tree/master/data/cards),
   which derives Korean entries from the official Yu-Gi-Oh! Neuron OCG Card
   Database. The source revision is recorded in `public/engine/sources.json`.
   `<ruby>` reading annotations are removed from names, and `<br>` separators in
