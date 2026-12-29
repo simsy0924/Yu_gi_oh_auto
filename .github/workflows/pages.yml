@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *' # 매일 04:17 KST
 permissions:
   contents: read
 concurrency:
@@ -19,7 +21,20 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run assets
+      - name: Use the latest card data
+        id: latest
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: ${{ github.event_name != 'schedule' }}
+        run: |
+          npm run assets:latest
+          npm test
+      - name: Use the pinned card data
+        if: steps.latest.outcome != 'success'
+        run: |
+          if [ "${{ steps.latest.outcome }}" = failure ]; then echo '::warning::Latest card data failed; deploying the pinned data.'; fi
+          rm -rf .sources
+          git checkout -- scripts/source-pins.json public/engine
+          npm run assets
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
@@ -41,7 +56,7 @@ jobs:
         id: deployment
 
   deploy-mcp:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5

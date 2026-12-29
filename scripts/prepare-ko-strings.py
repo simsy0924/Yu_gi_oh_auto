@@ -12,7 +12,7 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 source = pathlib.Path(sys.argv[1])
-expected = 'b4a750d9d93efb2b1449608f89c94836b690b389'
+expected = json.loads((root / 'scripts/source-pins.json').read_text(encoding='utf-8'))['KoreanEffectStrings']['commit']
 actual = subprocess.check_output(['git', '-C', str(source.parent), 'rev-parse', 'HEAD'], text=True).strip()
 if actual != expected:
     raise SystemExit(f'Korean database revision mismatch: expected {expected}, got {actual}')

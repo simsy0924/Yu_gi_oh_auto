@@ -2,14 +2,8 @@
 import gzip, json, pathlib, sqlite3, subprocess, sys
 from effect_scripts import collect_effect_scripts
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCES = {
-    'CardScripts': ('https://github.com/ProjectIgnis/CardScripts.git', '1e28935380407e8f4e5a7edf50875b4b38fe56a6'),
-    'BabelCDB': ('https://github.com/ProjectIgnis/BabelCDB.git', '52d5221df32c943877c8a63639edcc4f3d918916'),
-}
-KOREAN_CARD_CATALOG = (
-    'https://github.com/DawnbrandBots/yaml-yugi.git',
-    'eb6042f1a33661ca570c29939f7aa70807119857',
-)
+PINS = json.loads((ROOT / 'scripts/source-pins.json').read_text(encoding='utf-8'))
+SOURCES = {name: (PINS[name]['url'], PINS[name]['commit']) for name in ('CardScripts', 'BabelCDB')}
 base = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / '.sources'
 base.mkdir(exist_ok=True)
 for name, (url, ref) in SOURCES.items():
@@ -27,7 +21,7 @@ def write(name, value):
     (out / name).write_bytes(gzip.compress(data, mtime=0))
 cards = {}
 # Official master-rule cards only. Prerelease is explicit and reproducibly pinned.
-for path in [base/'BabelCDB/cards.cdb', *sorted((base/'BabelCDB').glob('prerelease-*.cdb'))]:
+for path in [base/'BabelCDB/cards.cdb', *sorted((base/'BabelCDB').glob('prerelease-*.cdb')), *sorted((base/'BabelCDB').glob('release-*.cdb'))]:
     if 'rush' in path.name: continue
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
@@ -45,17 +39,9 @@ for path in [base/'BabelCDB/cards.cdb', *sorted((base/'BabelCDB').glob('prerelea
 scripts, pre_release_count = collect_effect_scripts(base/'CardScripts')
 write('cards.json.gz', cards)
 write('scripts.json.gz', scripts)
-source_manifest = {
-    **{key: {'url': url, 'commit': ref} for key, (url, ref) in SOURCES.items()},
-    'KoreanCardCatalog': {'url': KOREAN_CARD_CATALOG[0], 'commit': KOREAN_CARD_CATALOG[1]},
-    'KoreanEffectStrings': {
-        'url': 'https://github.com/Team-AllYGOPro/edopro-korean.git',
-        'commit': 'b4a750d9d93efb2b1449608f89c94836b690b389',
-    },
-}
 (out/'sources.json').write_text(json.dumps({
     'ocgcore-wasm': '0.1.2',
-    'sources': source_manifest,
+    'sources': PINS,
     'cards': len(cards),
     'scripts': len(scripts),
 }, indent=2)+'\n')
